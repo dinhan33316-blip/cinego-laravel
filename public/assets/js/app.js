@@ -2743,13 +2743,7 @@ function initCinegoApp() {
 
     if (input) input.value = keyword;
 
-    if (!keyword) {
-      showToast("Vui lòng nhập Mã vé, Số điện thoại hoặc Email để tra cứu!", "error");
-      ticketLookupInput.focus();
-      return;
-    }
-
-    ticketLookupResults.innerHTML = `
+    resultsContainer.innerHTML = `
       <div class="text-center py-12">
         <div class="inline-block w-8 h-8 border-4 border-cine-red border-t-transparent rounded-full animate-spin mb-3"></div>
         <p class="text-xs text-zinc-400">Đang tra cứu dữ liệu vé từ cơ sở dữ liệu MySQL...</p>
@@ -2767,7 +2761,7 @@ function initCinegoApp() {
       .then(res => res.json())
       .then(data => {
         if (!data.success || !Array.isArray(data.tickets) || data.tickets.length === 0) {
-          ticketLookupResults.innerHTML = `
+          resultsContainer.innerHTML = `
             <div class="text-center py-10 bg-white/[0.02] border border-white/5 rounded-2xl p-6">
               <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-zinc-800 flex items-center justify-center text-2xl">
                 🔍
@@ -2786,7 +2780,7 @@ function initCinegoApp() {
           return;
         }
 
-        ticketLookupResults.innerHTML = `
+        resultsContainer.innerHTML = `
           <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-bold text-zinc-300">
               Tìm thấy <span class="text-cine-red font-black">${data.tickets.length}</span> vé cho từ khóa "<span class="text-white">${keyword}</span>":
@@ -2850,7 +2844,7 @@ function initCinegoApp() {
       })
       .catch(err => {
         console.error("Lỗi tra cứu vé:", err);
-        ticketLookupResults.innerHTML = `
+        resultsContainer.innerHTML = `
           <div class="text-center py-8 text-red-400">
             <p class="text-xs">Có lỗi xảy ra trong quá trình tra cứu. Vui lòng thử lại sau!</p>
           </div>

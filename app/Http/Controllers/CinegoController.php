@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\TicketMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class CinegoController extends Controller
@@ -43,34 +45,34 @@ class CinegoController extends Controller
             $formatList = $formats ?: ($upcoming ? ['IMAX', '2D'] : ['2D', 'IMAX']);
 
             $data = [
-                'id'              => ($upcoming ? 'db-cs-' : 'db-m-') . $movie->id,
-                'db_id'           => $movie->id,
-                'title'           => $movie->title,
+                'id' => ($upcoming ? 'db-cs-' : 'db-m-').$movie->id,
+                'db_id' => $movie->id,
+                'title' => $movie->title,
                 'vietnameseTitle' => $movie->vietnamese_title ?: $movie->title,
-                'vietnamese_title'=> $movie->vietnamese_title ?: $movie->title,
-                'genres'          => $genreList,
-                'genre'           => $movie->genre ?: implode(', ', $genreList),
-                'formats'         => $formatList,
-                'format'          => $formatList,
-                'poster'          => $movie->poster,
-                'movie_poster'    => $movie->poster,
-                'backdrop'        => $backdrop,
-                'trailerUrl'      => $trailerUrl,
-                'trailer_url'     => $trailerUrl,
-                'description'     => strip_tags($movie->description ?? ''),
+                'vietnamese_title' => $movie->vietnamese_title ?: $movie->title,
+                'genres' => $genreList,
+                'genre' => $movie->genre ?: implode(', ', $genreList),
+                'formats' => $formatList,
+                'format' => $formatList,
+                'poster' => $movie->poster,
+                'movie_poster' => $movie->poster,
+                'backdrop' => $backdrop,
+                'trailerUrl' => $trailerUrl,
+                'trailer_url' => $trailerUrl,
+                'description' => strip_tags($movie->description ?? ''),
             ];
 
             if ($upcoming) {
                 $release = $movie->release_date ?: 'Khởi chiếu: Sắp tới';
-                $data['releaseDate']  = $release;
+                $data['releaseDate'] = $release;
                 $data['release_date'] = $release;
             } else {
-                $data['duration']     = $movie->duration ?: '120 phút';
-                $data['rating']       = (float) ($movie->rating ?? 9.0);
-                $data['ageRating']    = $movie->age_limit ?: 'P';
-                $data['age_limit']    = $movie->age_limit ?: 'P';
+                $data['duration'] = $movie->duration ?: '120 phút';
+                $data['rating'] = (float) ($movie->rating ?? 9.0);
+                $data['ageRating'] = $movie->age_limit ?: 'P';
+                $data['age_limit'] = $movie->age_limit ?: 'P';
                 $release = $movie->release_date ?: date('d/m/Y');
-                $data['releaseDate']  = $release;
+                $data['releaseDate'] = $release;
                 $data['release_date'] = $release;
             }
 
@@ -129,7 +131,7 @@ class CinegoController extends Controller
         }
 
         $adminUser = $request->session()->get('admin_user');
-        if (!$adminUser || ($adminUser['role'] ?? null) !== 'admin') {
+        if (! $adminUser || ($adminUser['role'] ?? null) !== 'admin') {
             return response()
                 ->view('admin', ['adminUser' => null, 'loginError' => $loginError])
                 ->withHeaders(['Cache-Control' => 'no-store, private']);
@@ -163,7 +165,7 @@ class CinegoController extends Controller
             $deleted = false;
             if ($ticket) {
                 $cleanCode = preg_replace('/[^a-zA-Z0-9_\-]/', '', $ticket->ticket_code);
-                $filePath = public_path('sent-emails/ticket_' . $cleanCode . '.html');
+                $filePath = public_path('sent-emails/ticket_'.$cleanCode.'.html');
                 if (File::exists($filePath)) {
                     @File::delete($filePath);
                 }
@@ -198,10 +200,10 @@ class CinegoController extends Controller
             if ($request->hasFile('poster_file')) {
                 $file = $request->file('poster_file');
                 $extension = strtolower($file->getClientOriginalExtension());
-                $fileName = 'poster_' . time() . '_' . Str::random(8) . '.' . $extension;
+                $fileName = 'poster_'.time().'_'.Str::random(8).'.'.$extension;
                 File::ensureDirectoryExists(public_path('assets/uploads'));
                 $file->move(public_path('assets/uploads'), $fileName);
-                $poster = 'assets/uploads/' . $fileName;
+                $poster = 'assets/uploads/'.$fileName;
             }
 
             $movie = [
@@ -242,7 +244,7 @@ class CinegoController extends Controller
             return response()->streamDownload(function () use ($tickets) {
                 $output = fopen('php://output', 'w');
                 // UTF-8 BOM cho Excel
-                fprintf($output, chr(0xEF) . chr(0xBB) . chr(0xBF));
+                fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
                 fputcsv($output, [
                     'Mã vé', 'Tên khách hàng', 'Số điện thoại', 'Email', 'Tên phim',
                     'Rạp chiếu', 'Phòng chiếu', 'Suất chiếu', 'Ghế', 'Định dạng',
@@ -269,7 +271,7 @@ class CinegoController extends Controller
                 }
 
                 fclose($output);
-            }, 'cinego_tickets_' . date('Ymd_His') . '.csv', ['Content-Type' => 'text/csv; charset=utf-8']);
+            }, 'cinego_tickets_'.date('Ymd_His').'.csv', ['Content-Type' => 'text/csv; charset=utf-8']);
         }
 
         // Lọc và tìm kiếm
@@ -288,19 +290,19 @@ class CinegoController extends Controller
 
         if ($movieKeyword) {
             $movieQuery->where(function ($query) use ($movieKeyword) {
-                $query->where('title', 'like', '%' . $movieKeyword . '%')
-                    ->orWhere('genre', 'like', '%' . $movieKeyword . '%')
-                    ->orWhere('vietnamese_title', 'like', '%' . $movieKeyword . '%');
+                $query->where('title', 'like', '%'.$movieKeyword.'%')
+                    ->orWhere('genre', 'like', '%'.$movieKeyword.'%')
+                    ->orWhere('vietnamese_title', 'like', '%'.$movieKeyword.'%');
             });
         }
 
         $ticketQuery = DB::table('tickets');
         if ($ticketKeyword) {
             $ticketQuery->where(function ($query) use ($ticketKeyword) {
-                $query->where('ticket_code', 'like', '%' . $ticketKeyword . '%')
-                    ->orWhere('customer_phone', 'like', '%' . $ticketKeyword . '%')
-                    ->orWhere('customer_name', 'like', '%' . $ticketKeyword . '%')
-                    ->orWhere('movie_title', 'like', '%' . $ticketKeyword . '%');
+                $query->where('ticket_code', 'like', '%'.$ticketKeyword.'%')
+                    ->orWhere('customer_phone', 'like', '%'.$ticketKeyword.'%')
+                    ->orWhere('customer_name', 'like', '%'.$ticketKeyword.'%')
+                    ->orWhere('movie_title', 'like', '%'.$ticketKeyword.'%');
             });
         }
 
@@ -374,10 +376,21 @@ class CinegoController extends Controller
                     ]);
                 }
 
+                $lowerKeyword = mb_strtolower($keyword, 'UTF-8');
+                $normalizedPhone = preg_replace('/[\s\-.]/', '', $keyword);
+                if (str_starts_with($normalizedPhone, '+84')) {
+                    $normalizedPhone = '0'.substr($normalizedPhone, 3);
+                } elseif (str_starts_with($normalizedPhone, '84') && strlen($normalizedPhone) >= 10) {
+                    $normalizedPhone = '0'.substr($normalizedPhone, 2);
+                }
+
                 $tickets = DB::table('tickets')
-                    ->where(function ($query) use ($keyword) {
+                    ->where(function ($query) use ($lowerKeyword, $normalizedPhone) {
                         foreach (['ticket_code', 'customer_phone', 'customer_email', 'customer_name'] as $column) {
-                            $query->orWhere($column, 'like', '%' . $keyword . '%');
+                            $query->orWhereRaw("LOWER({$column}) LIKE ?", ['%'.$lowerKeyword.'%']);
+                        }
+                        if ($normalizedPhone !== '') {
+                            $query->orWhereRaw("REPLACE(REPLACE(REPLACE(customer_phone, ' ', ''), '-', ''), '.', '') LIKE ?", ['%'.$normalizedPhone.'%']);
                         }
                     })
                     ->orderByDesc('id')
@@ -386,7 +399,7 @@ class CinegoController extends Controller
 
                 $results = $tickets->map(function ($ticket) {
                     $cleanCode = preg_replace('/[^a-zA-Z0-9_\-]/', '', $ticket->ticket_code);
-                    $fileName = 'ticket_' . $cleanCode . '.html';
+                    $fileName = 'ticket_'.$cleanCode.'.html';
 
                     return [
                         'id' => (int) $ticket->id,
@@ -405,7 +418,7 @@ class CinegoController extends Controller
                         'total_amount' => $ticket->total_amount,
                         'payment_method' => $ticket->payment_method,
                         'created_at' => $ticket->created_at,
-                        'ticket_file' => File::exists(public_path('sent-emails/' . $fileName)) ? 'sent-emails/' . $fileName : null,
+                        'ticket_file' => File::exists(public_path('sent-emails/'.$fileName)) ? 'sent-emails/'.$fileName : null,
                     ];
                 })->all();
 
@@ -423,20 +436,20 @@ class CinegoController extends Controller
                     ->when(is_numeric($identifier), fn ($query) => $query->orWhere('id', (int) $identifier))
                     ->first();
 
-                if (!$ticket || !DB::table('tickets')->where('id', $ticket->id)->delete()) {
+                if (! $ticket || ! DB::table('tickets')->where('id', $ticket->id)->delete()) {
                     return response()->json(['success' => false, 'message' => 'Không tìm thấy vé hoặc xảy ra lỗi trong quá trình hủy vé']);
                 }
 
                 // Xóa file vé HTML nếu có
                 $cleanCode = preg_replace('/[^a-zA-Z0-9_\-]/', '', $ticket->ticket_code);
-                $filePath = public_path('sent-emails/ticket_' . $cleanCode . '.html');
+                $filePath = public_path('sent-emails/ticket_'.$cleanCode.'.html');
                 if (File::exists($filePath)) {
                     @File::delete($filePath);
                 }
 
                 return response()->json([
                     'success' => true,
-                    'message' => 'Hủy vé ' . $ticket->ticket_code . ' thành công! Ghế đã đặt được giải phóng.',
+                    'message' => 'Hủy vé '.$ticket->ticket_code.' thành công! Ghế đã đặt được giải phóng.',
                     'ticket_code' => $ticket->ticket_code,
                     'seats' => $ticket->seats,
                     'movie_title' => $ticket->movie_title,
@@ -470,7 +483,7 @@ class CinegoController extends Controller
                     $query->whereIn('status', ['showing', 'now_showing']);
                 } elseif ($status === 'upcoming' || $status === 'coming_soon') {
                     $query->whereIn('status', ['upcoming', 'coming_soon']);
-                } elseif (!empty($status)) {
+                } elseif (! empty($status)) {
                     $query->where('status', $status);
                 }
                 $movies = $query->orderBy('id')->get();
@@ -478,7 +491,7 @@ class CinegoController extends Controller
                 $mapMovie = static function ($m) {
                     $isUpcoming = in_array($m->status, ['upcoming', 'coming_soon'], true);
                     $genres = array_values(array_filter(array_map('trim', explode(',', $m->genre ?? ''))));
-                    $formats = !empty($m->formats)
+                    $formats = ! empty($m->formats)
                         ? array_values(array_filter(array_map('trim', explode(',', $m->formats))))
                         : ($isUpcoming ? ['IMAX', '2D'] : ['2D', 'IMAX']);
 
@@ -493,28 +506,28 @@ class CinegoController extends Controller
                     $genreList = $genres ?: [$isUpcoming ? 'Khoa học viễn tưởng' : 'Hành động'];
 
                     return [
-                        'id'               => $m->id,
-                        'db_id'            => $m->id,
-                        'title'            => $m->title,
-                        'vietnameseTitle'  => $m->vietnamese_title ?: $m->title,
+                        'id' => $m->id,
+                        'db_id' => $m->id,
+                        'title' => $m->title,
+                        'vietnameseTitle' => $m->vietnamese_title ?: $m->title,
                         'vietnamese_title' => $m->vietnamese_title ?: $m->title,
-                        'genres'           => $genreList,
-                        'genre'            => $m->genre ?: implode(', ', $genreList),
-                        'duration'         => $m->duration ?: '120 phút',
-                        'rating'           => (float) ($m->rating ?? 9.0),
-                        'ageRating'        => $m->age_limit ?: 'P',
-                        'age_limit'        => $m->age_limit ?: 'P',
-                        'formats'          => $formats,
-                        'format'           => $formats,
-                        'poster'           => $m->poster,
-                        'movie_poster'     => $m->poster,
-                        'backdrop'         => $backdrop,
-                        'trailerUrl'       => $trailerUrl,
-                        'trailer_url'      => $trailerUrl,
-                        'description'      => strip_tags($m->description ?? ''),
-                        'releaseDate'      => $m->release_date ?: date('d/m/Y'),
-                        'release_date'     => $m->release_date ?: date('d/m/Y'),
-                        'status'           => $m->status,
+                        'genres' => $genreList,
+                        'genre' => $m->genre ?: implode(', ', $genreList),
+                        'duration' => $m->duration ?: '120 phút',
+                        'rating' => (float) ($m->rating ?? 9.0),
+                        'ageRating' => $m->age_limit ?: 'P',
+                        'age_limit' => $m->age_limit ?: 'P',
+                        'formats' => $formats,
+                        'format' => $formats,
+                        'poster' => $m->poster,
+                        'movie_poster' => $m->poster,
+                        'backdrop' => $backdrop,
+                        'trailerUrl' => $trailerUrl,
+                        'trailer_url' => $trailerUrl,
+                        'description' => strip_tags($m->description ?? ''),
+                        'releaseDate' => $m->release_date ?: date('d/m/Y'),
+                        'release_date' => $m->release_date ?: date('d/m/Y'),
+                        'status' => $m->status,
                     ];
                 };
 
@@ -523,13 +536,13 @@ class CinegoController extends Controller
             case 'get_movie':
                 $movieId = (int) ($request->input('id') ?: $request->query('id', 0));
                 $movie = DB::table('movies')->where('id', $movieId)->first();
-                if (!$movie) {
+                if (! $movie) {
                     return response()->json(['success' => false, 'message' => 'Không tìm thấy phim'], 404);
                 }
 
                 $isUpcoming = in_array($movie->status, ['upcoming', 'coming_soon'], true);
                 $genres = array_values(array_filter(array_map('trim', explode(',', $movie->genre ?? ''))));
-                $formats = !empty($movie->formats)
+                $formats = ! empty($movie->formats)
                     ? array_values(array_filter(array_map('trim', explode(',', $movie->formats))))
                     : ($isUpcoming ? ['IMAX', '2D'] : ['2D', 'IMAX']);
 
@@ -543,28 +556,28 @@ class CinegoController extends Controller
                 $genreList = $genres ?: [$isUpcoming ? 'Khoa học viễn tưởng' : 'Hành động'];
 
                 $mapped = [
-                    'id'               => $movie->id,
-                    'db_id'            => $movie->id,
-                    'title'            => $movie->title,
-                    'vietnameseTitle'  => $movie->vietnamese_title ?: $movie->title,
+                    'id' => $movie->id,
+                    'db_id' => $movie->id,
+                    'title' => $movie->title,
+                    'vietnameseTitle' => $movie->vietnamese_title ?: $movie->title,
                     'vietnamese_title' => $movie->vietnamese_title ?: $movie->title,
-                    'genres'           => $genreList,
-                    'genre'            => $movie->genre ?: implode(', ', $genreList),
-                    'duration'         => $movie->duration ?: '120 phút',
-                    'rating'           => (float) ($movie->rating ?? 9.0),
-                    'ageRating'        => $movie->age_limit ?: 'P',
-                    'age_limit'        => $movie->age_limit ?: 'P',
-                    'formats'          => $formats,
-                    'format'           => $formats,
-                    'poster'           => $movie->poster,
-                    'movie_poster'     => $movie->poster,
-                    'backdrop'         => $backdrop,
-                    'trailerUrl'       => $trailerUrl,
-                    'trailer_url'      => $trailerUrl,
-                    'description'      => strip_tags($movie->description ?? ''),
-                    'releaseDate'      => $movie->release_date ?: date('d/m/Y'),
-                    'release_date'     => $movie->release_date ?: date('d/m/Y'),
-                    'status'           => $movie->status,
+                    'genres' => $genreList,
+                    'genre' => $movie->genre ?: implode(', ', $genreList),
+                    'duration' => $movie->duration ?: '120 phút',
+                    'rating' => (float) ($movie->rating ?? 9.0),
+                    'ageRating' => $movie->age_limit ?: 'P',
+                    'age_limit' => $movie->age_limit ?: 'P',
+                    'formats' => $formats,
+                    'format' => $formats,
+                    'poster' => $movie->poster,
+                    'movie_poster' => $movie->poster,
+                    'backdrop' => $backdrop,
+                    'trailerUrl' => $trailerUrl,
+                    'trailer_url' => $trailerUrl,
+                    'description' => strip_tags($movie->description ?? ''),
+                    'releaseDate' => $movie->release_date ?: date('d/m/Y'),
+                    'release_date' => $movie->release_date ?: date('d/m/Y'),
+                    'status' => $movie->status,
                 ];
 
                 return response()->json(['success' => true, 'movie' => $mapped]);
@@ -631,7 +644,7 @@ class CinegoController extends Controller
      */
     public function storeTicket(Request $request)
     {
-        $rawTicketCode = trim((string) ($request->input('ticketCode') ?: $request->input('ticket_code') ?: ('CGO-' . rand(100000, 999999))));
+        $rawTicketCode = trim((string) ($request->input('ticketCode') ?: $request->input('ticket_code') ?: ('CGO-'.rand(100000, 999999))));
         $rawCustomerName = trim((string) ($request->input('customerName') ?: $request->input('customer_name') ?: 'Quý Khách'));
         $rawCustomerEmail = trim((string) ($request->input('customerEmail') ?: $request->input('customer_email') ?: 'khachhang@cinego.vn'));
         $rawCustomerPhone = trim((string) ($request->input('customerPhone') ?: $request->input('customer_phone') ?: '0901 234 567'));
@@ -655,8 +668,8 @@ class CinegoController extends Controller
             if (preg_match('/^([A-Za-z]+)(\d+)$/', $seat, $matches)) {
                 $row = strtoupper($matches[1]);
                 $column = (int) $matches[2];
-                $variants[] = $row . $column;
-                $variants[] = $row . sprintf('%02d', $column);
+                $variants[] = $row.$column;
+                $variants[] = $row.sprintf('%02d', $column);
             }
             if (array_intersect($variants, $existingSeats)) {
                 $conflicts[] = $seat;
@@ -669,7 +682,7 @@ class CinegoController extends Controller
             return response()->json([
                 'success' => false,
                 'conflict' => true,
-                'message' => 'Ghế [' . implode(', ', $conflicts) . '] vừa được khách hàng khác đặt trước. Vui lòng quay lại bước chọn ghế!',
+                'message' => 'Ghế ['.implode(', ', $conflicts).'] vừa được khách hàng khác đặt trước. Vui lòng quay lại bước chọn ghế!',
                 'conflictSeats' => $conflicts,
             ]);
         }
@@ -695,8 +708,8 @@ class CinegoController extends Controller
 
         // Tạo file HTML vé điện tử có mã QR để khách hàng có thể mở xem lại bất cứ lúc nào
         $cleanCode = preg_replace('/[^a-zA-Z0-9_\-]/', '', $rawTicketCode);
-        $fileName = 'ticket_' . $cleanCode . '.html';
-        $emailHtml = $this->generateTicketEmailHtml([
+        $fileName = 'ticket_'.$cleanCode.'.html';
+        $ticketData = [
             'ticketCode' => $rawTicketCode,
             'customerName' => $rawCustomerName,
             'customerEmail' => $rawCustomerEmail,
@@ -711,15 +724,38 @@ class CinegoController extends Controller
             'combos' => $rawCombos,
             'totalAmount' => $rawTotalAmount,
             'paymentMethod' => $rawPaymentMethod,
-        ]);
+        ];
+        $emailHtml = $this->generateTicketEmailHtml($ticketData);
 
         File::ensureDirectoryExists(public_path('sent-emails'));
-        File::put(public_path('sent-emails/' . $fileName), $emailHtml);
+        File::put(public_path('sent-emails/'.$fileName), $emailHtml);
+
+        $emailSent = false;
+        $isSimulated = config('mail.default') === 'log';
+        $smtpStatus = 'Đang xử lý gửi email xác nhận.';
+
+        if (filter_var($rawCustomerEmail, FILTER_VALIDATE_EMAIL)) {
+            try {
+                Mail::to($rawCustomerEmail)->send(new TicketMail($ticketData));
+                $emailSent = ! $isSimulated;
+                $smtpStatus = $isSimulated
+                    ? 'Cấu hình MAIL_MAILER=log: Email chỉ được ghi vào storage/logs/laravel.log (chưa gửi SMTP thật).'
+                    : "Đã gửi email xác nhận vé điện tử tới {$rawCustomerEmail}.";
+            } catch (\Throwable $e) {
+                Log::error('Lỗi gửi email xác nhận vé CINEGO: '.$e->getMessage(), [
+                    'ticket_code' => $rawTicketCode,
+                    'email' => $rawCustomerEmail,
+                ]);
+                $smtpStatus = 'Không thể gửi email SMTP: '.$e->getMessage();
+            }
+        } else {
+            $smtpStatus = 'Địa chỉ email không hợp lệ nên không thể gửi email.';
+        }
 
         $response = response()->json([
             'success' => true,
-            'emailSent' => false,
-            'simulated' => true,
+            'emailSent' => $emailSent,
+            'simulated' => $isSimulated,
             'recipient' => $rawCustomerEmail,
             'ticketCode' => $rawTicketCode,
             'ticketId' => $ticketId,
@@ -730,9 +766,11 @@ class CinegoController extends Controller
             'showtime' => $rawShowtime,
             'seats' => $rawSeats,
             'totalAmount' => $rawTotalAmount,
-            'message' => "Vé điện tử và mã QR đã được tạo thành công cho {$rawCustomerEmail}",
-            'previewFile' => 'sent-emails/' . $fileName,
-            'smtpStatus' => 'Môi trường máy chủ: Đã tạo vé điện tử HTML hoàn chỉnh và lưu tại sent-emails/.',
+            'message' => $emailSent
+                ? "Vé điện tử và mã QR đã được gửi tới {$rawCustomerEmail}"
+                : "Vé điện tử và mã QR đã được tạo thành công cho {$rawCustomerEmail}",
+            'previewFile' => 'sent-emails/'.$fileName,
+            'smtpStatus' => $smtpStatus,
         ]);
 
         return $response
@@ -764,12 +802,12 @@ class CinegoController extends Controller
         }
 
         $movieSummary = $movieContext
-            ? "\nDanh sách phim đang chiếu tại hệ thống rạp CINEGO:\n" . collect($movieContext)->map(function ($movie) {
-                return '- ' . ($movie['title'] ?? '')
-                    . ' | Thể loại: ' . ($movie['genres'] ?? '')
-                    . ' | Thời lượng: ' . ($movie['duration'] ?? '')
-                    . ' | Điểm: ' . ($movie['rating'] ?? '') . '/10'
-                    . ' | Định dạng: ' . ($movie['format'] ?? '2D, IMAX');
+            ? "\nDanh sách phim đang chiếu tại hệ thống rạp CINEGO:\n".collect($movieContext)->map(function ($movie) {
+                return '- '.($movie['title'] ?? '')
+                    .' | Thể loại: '.($movie['genres'] ?? '')
+                    .' | Thời lượng: '.($movie['duration'] ?? '')
+                    .' | Điểm: '.($movie['rating'] ?? '').'/10'
+                    .' | Định dạng: '.($movie['format'] ?? '2D, IMAX');
             })->implode("\n")
             : "\nPhim nổi bật tại CINEGO:\n- Deadpool & Wolverine (Hành động, Hài hước, T18, IMAX 3D, 9.3/10)\n- Inside Out 2 (Hoạt hình, Gia đình, P, 2D/3D, 9.5/10)\n- Bạch Xà: Duyên Khởi (Hoạt hình 3D, Tiên hiệp, T13, IMAX Laser, 9.1/10)\n- Na Tra: Ma Đồng Giáng Thế (Hoạt hình 3D, Thần thoại, P, IMAX, 9.3/10)\n- Dune: Part Two (Khoa học viễn tưởng, T16, IMAX Laser, 9.4/10)\n- Godzilla x Kong: The New Empire (Hành động, Quái thú, T13, 8.9/10)";
 
@@ -800,7 +838,7 @@ PROMPT;
             }
             $contents[] = [
                 'role' => 'user',
-                'parts' => [['text' => $systemInstruction . $movieSummary . "\n\nKhách hàng hỏi: " . $userMessage]],
+                'parts' => [['text' => $systemInstruction.$movieSummary."\n\nKhách hàng hỏi: ".$userMessage]],
             ];
 
             $payload = [
@@ -824,7 +862,7 @@ PROMPT;
                 try {
                     $response = Http::withoutVerifying()
                         ->timeout(12)
-                        ->post($baseUrl . $model . ':generateContent?key=' . urlencode($apiKey), $payload);
+                        ->post($baseUrl.$model.':generateContent?key='.urlencode($apiKey), $payload);
 
                     $candidate = $response->json('candidates.0.content.parts.0.text');
                     if ($response->successful() && is_string($candidate) && trim($candidate) !== '') {
@@ -834,6 +872,7 @@ PROMPT;
                     }
                 } catch (\Throwable $exception) {
                     Log::warning('CINEGO Gemini request failed', ['model' => $model, 'error' => $exception->getMessage()]);
+
                     continue;
                 }
             }
@@ -863,7 +902,7 @@ PROMPT;
         if ($ticketCode === '') {
             return response()->json(['success' => false, 'message' => 'Vui lòng cung cấp Mã vé (ticket_code).']);
         }
-        if (!is_numeric($rating) || (float) $rating < 1 || (float) $rating > 10) {
+        if (! is_numeric($rating) || (float) $rating < 1 || (float) $rating > 10) {
             return response()->json(['success' => false, 'message' => 'Vui lòng chọn điểm đánh giá từ 1 đến 10.']);
         }
         if (mb_strlen($comment, 'UTF-8') < 5) {
@@ -871,7 +910,7 @@ PROMPT;
         }
 
         $ticket = DB::table('tickets')->where('ticket_code', $ticketCode)->first();
-        if (!$ticket) {
+        if (! $ticket) {
             return response()->json(['success' => false, 'message' => "Mã vé '{$ticketCode}' không tồn tại trên hệ thống CINEGO. Vui lòng kiểm tra lại vé điện tử của bạn!"]);
         }
         if (DB::table('reviews')->where('ticket_code', $ticketCode)->exists()) {
@@ -1156,7 +1195,7 @@ PROMPT;
 
         foreach ($defaultMovies as $movie) {
             $exists = DB::table('movies')->where('title', $movie['title'])->exists();
-            if (!$exists) {
+            if (! $exists) {
                 DB::table('movies')->insert(array_merge($movie, ['created_at' => now()]));
             }
         }
@@ -1167,7 +1206,7 @@ PROMPT;
      */
     private function generateTicketEmailHtml(array $data): string
     {
-        $rawTicketCode = $data['ticketCode'] ?? 'CGO-' . rand(100000, 999999);
+        $rawTicketCode = $data['ticketCode'] ?? 'CGO-'.rand(100000, 999999);
         $rawCustomerName = $data['customerName'] ?? 'Quý Khách';
         $rawCustomerEmail = $data['customerEmail'] ?? 'khachhang@cinego.vn';
         $rawMovieTitle = $data['movieTitle'] ?? 'Phim Chiếu Rạp CINEGO';
@@ -1195,7 +1234,7 @@ PROMPT;
         $totalAmount = htmlspecialchars($rawTotalAmount, ENT_QUOTES, 'UTF-8');
         $paymentMethod = htmlspecialchars($rawPaymentMethod, ENT_QUOTES, 'UTF-8');
 
-        $qrCodeUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=CINEGO-TICKET-' . urlencode($ticketCode);
+        $qrCodeUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=CINEGO-TICKET-'.urlencode($ticketCode);
 
         return <<<HTML
 <!DOCTYPE html>
@@ -1354,16 +1393,16 @@ HTML;
                 $query->where('movie_title', $trimmed)
                     ->orWhere('movie_title', $decoded)
                     ->orWhere('movie_title', $encoded)
-                    ->orWhere('movie_title', 'like', '%' . $trimmed . '%');
+                    ->orWhere('movie_title', 'like', '%'.$trimmed.'%');
             });
 
         if ($showtime !== '') {
             preg_match('/(\d{1,2}:\d{2})/', $showtime, $matches);
             $timeOnly = $matches[1] ?? null;
             $query->where(function ($query) use ($showtime, $timeOnly) {
-                $query->where('showtime', 'like', '%' . $showtime . '%');
+                $query->where('showtime', 'like', '%'.$showtime.'%');
                 if ($timeOnly) {
-                    $query->orWhere('showtime', 'like', '%' . $timeOnly . '%');
+                    $query->orWhere('showtime', 'like', '%'.$timeOnly.'%');
                 }
             });
         }
@@ -1388,8 +1427,8 @@ HTML;
                 if (preg_match('/^([A-Za-z]+)(\d+)$/', $seat, $matches)) {
                     $row = strtoupper($matches[1]);
                     $column = (int) $matches[2];
-                    $seats[] = $row . $column;
-                    $seats[] = $row . sprintf('%02d', $column);
+                    $seats[] = $row.$column;
+                    $seats[] = $row.sprintf('%02d', $column);
                 }
             }
         }
@@ -1413,7 +1452,7 @@ HTML;
                 continue;
             }
             $date = substr($ticket->created_at, 0, 10);
-            if (!isset($dates[$date])) {
+            if (! isset($dates[$date])) {
                 continue;
             }
             $dates[$date]['revenue'] += (int) preg_replace('/[^0-9]/', '', $ticket->total_amount ?? '');
